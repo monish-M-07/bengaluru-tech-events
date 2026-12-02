@@ -1,0 +1,161 @@
+{% extends 'djangoapp/base.html' %}
+
+{% block title %}Admin Event Manager — Bengaluru Tech{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+    {% include 'djangoapp/partials/_admin_sidebar.html' %}
+
+    <div class="admin-main">
+        <div class="section-header" style="margin-bottom: var(--space-5);">
+            <div>
+                <h1>Manage Events</h1>
+                <p>Publish, search, update, and maintain Bengaluru technology events.</p>
+            </div>
+            <a href="#addEventSection" class="btn btn-primary">+ Add Event</a>
+        </div>
+
+        <!-- KPI Overview Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Events</div>
+                <div class="kpi-value">{{ events.count }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Access Level</div>
+                <div class="kpi-value" style="font-size: 1.35rem; padding-top: 6px;">{{ user_role_display|default:"Admin" }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Active Region</div>
+                <div class="kpi-value" style="font-size: 1.35rem; padding-top: 6px;">Bengaluru</div>
+            </div>
+        </div>
+
+        <!-- Event Management Table -->
+        <section class="card" id="eventsTableSection" style="margin-bottom: var(--space-6);">
+            <div class="card-header">
+                <h2 class="card-title">Event Directory ({{ events.count }})</h2>
+                <div style="width: 260px;">
+                    <label for="adminTableFilter" class="sr-only">Filter events table</label>
+                    <input type="text" id="adminTableFilter" placeholder="Filter events by title or venue...">
+                </div>
+            </div>
+
+            {% if events %}
+            <div class="table-wrap" style="border: none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Event Title</th>
+                            <th>Category</th>
+                            <th>Date</th>
+                            <th>Location</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for event in events %}
+                        <tr class="admin-event-row">
+                            <td>
+                                <a href="{% url 'event_detail' event.id %}" style="font-weight: 600; color: var(--text-primary);">
+                                    {{ event.event_name }}
+                                </a>
+                            </td>
+                            <td><span class="badge badge-accent">{{ event.get_category_display }}</span></td>
+                            <td style="white-space: nowrap;">{{ event.date|date:"M d, Y" }}</td>
+                            <td>{{ event.location }}</td>
+                            <td>
+                                <div style="display: flex; align-items: center; gap: 8px;">
+                                    <a href="{% url 'update_event' event.id %}" class="btn btn-secondary btn-sm">Edit</a>
+
+                                    {% if can_manage_events %}
+                                    <form method="POST"
+                                          action="{% url 'delete_event' event.id %}"
+                                          data-confirm-title="Delete Event"
+                                          data-confirm="Are you sure you want to permanently delete '{{ event.event_name }}'?"
+                                          style="display:inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No events available</h3>
+                <p>Publish your first event using the form below.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Add Event Form (Using Django EventForm) -->
+        <section class="card" id="addEventSection">
+            <div class="card-header">
+                <h2 class="card-title">Add New Event</h2>
+                <span class="badge badge-neutral">Django EventForm</span>
+            </div>
+
+            <form method="POST" action="{% url 'add_event' %}">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                <div class="alert alert-error" style="margin-bottom: var(--space-4);">
+                    {{ form.non_field_errors }}
+                </div>
+                {% endif %}
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="{{ form.event_name.id_for_label }}" class="form-label">Event Title</label>
+                        {{ form.event_name }}
+                        {% if form.event_name.errors %}<div class="form-errors">{{ form.event_name.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.category.id_for_label }}" class="form-label">Category</label>
+                        {{ form.category }}
+                        {% if form.category.errors %}<div class="form-errors">{{ form.category.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.date.id_for_label }}" class="form-label">Date</label>
+                        {{ form.date }}
+                        {% if form.date.errors %}<div class="form-errors">{{ form.date.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.time.id_for_label }}" class="form-label">Time</label>
+                        {{ form.time }}
+                        {% if form.time.errors %}<div class="form-errors">{{ form.time.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.location.id_for_label }}" class="form-label">Location / Venue</label>
+                        {{ form.location }}
+                        {% if form.location.errors %}<div class="form-errors">{{ form.location.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.source.id_for_label }}" class="form-label">Organizer / Source</label>
+                        {{ form.source }}
+                        {% if form.source.errors %}<div class="form-errors">{{ form.source.errors }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}<div class="form-errors">{{ form.description.errors }}</div>{% endif %}
+                </div>
+
+                <button type="submit" class="btn btn-primary">Publish Event</button>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}

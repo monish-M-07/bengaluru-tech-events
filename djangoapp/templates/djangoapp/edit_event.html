@@ -1,0 +1,106 @@
+{% extends 'djangoapp/base.html' %}
+
+{% block title %}Edit Event — Admin Console{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+    {% include 'djangoapp/partials/_admin_sidebar.html' %}
+
+    <div class="admin-main">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="{% url 'event_crud' %}">Manage Events</a>
+            <span aria-hidden="true">/</span>
+            <span style="color: var(--text-primary); font-weight: 600;">Edit Event</span>
+        </nav>
+
+        <div class="section-header" style="margin-bottom: var(--space-5);">
+            <div>
+                <h1>Edit Event</h1>
+                <p>Update details for <strong>{{ event.event_name }}</strong></p>
+            </div>
+        </div>
+
+        <form method="POST" class="card">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-error">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <!-- Event Information Section -->
+            <div style="margin-bottom: var(--space-6);">
+                <h2 style="font-size: 1.0625rem; margin-bottom: var(--space-4); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-color);">
+                    Event Information
+                </h2>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="{{ form.event_name.id_for_label }}" class="form-label">Title</label>
+                        {{ form.event_name }}
+                        {% if form.event_name.errors %}<div class="form-errors">{{ form.event_name.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        <label for="{{ form.category.id_for_label }}" class="form-label">Category</label>
+                        {{ form.category }}
+                        {% if form.category.errors %}<div class="form-errors">{{ form.category.errors }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}<div class="form-errors">{{ form.description.errors }}</div>{% endif %}
+                </div>
+            </div>
+
+            <!-- Schedule Section -->
+            <div style="margin-bottom: var(--space-6);">
+                <h2 style="font-size: 1.0625rem; margin-bottom: var(--space-4); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-color);">
+                    Schedule
+                </h2>
+
+                <div class="form-grid-2">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="{{ form.date.id_for_label }}" class="form-label">Date</label>
+                        {{ form.date }}
+                        {% if form.date.errors %}<div class="form-errors">{{ form.date.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="{{ form.time.id_for_label }}" class="form-label">Start Time</label>
+                        {{ form.time }}
+                        {% if form.time.errors %}<div class="form-errors">{{ form.time.errors }}</div>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Location & Source Section -->
+            <div style="margin-bottom: var(--space-6);">
+                <h2 style="font-size: 1.0625rem; margin-bottom: var(--space-4); padding-bottom: var(--space-2); border-bottom: 1px solid var(--border-color);">
+                    Location &amp; Source
+                </h2>
+
+                <div class="form-grid-2">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="{{ form.location.id_for_label }}" class="form-label">Location / Venue</label>
+                        {{ form.location }}
+                        {% if form.location.errors %}<div class="form-errors">{{ form.location.errors }}</div>{% endif %}
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label for="{{ form.source.id_for_label }}" class="form-label">Organizer / Source</label>
+                        {{ form.source }}
+                        {% if form.source.errors %}<div class="form-errors">{{ form.source.errors }}</div>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-color);">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a href="{% url 'event_crud' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

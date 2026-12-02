@@ -1,0 +1,105 @@
+{% extends 'djangoapp/base.html' %}
+{% load static %}
+
+{% block title %}Explore Technology Events — Bengaluru Tech{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-bottom: var(--space-6);">
+    <div>
+        <h1>Explore Technology Events</h1>
+        <p>Browse upcoming developer meetups, workshops, summits, and conferences in Bengaluru.</p>
+    </div>
+    <span class="badge badge-neutral" id="eventCount">Loading events...</span>
+</div>
+
+<div class="directory-layout">
+    <!-- Left Filter Sidebar -->
+    <aside class="filter-sidebar" aria-label="Event filters">
+        <div class="filter-sidebar-header">
+            <h3 style="margin: 0; font-size: 1rem;">Filters</h3>
+            <button type="button" id="resetDirectoryFilters" class="btn btn-ghost btn-sm">Clear all</button>
+        </div>
+
+        <div class="form-group">
+            <label for="eventFilter" class="form-label">Search</label>
+            <input type="text" id="eventFilter" placeholder="Keyword, organizer, topic...">
+        </div>
+
+        <div class="form-group">
+            <label for="directoryLocationFilter" class="form-label">Location</label>
+            <input type="text" id="directoryLocationFilter" placeholder="e.g. Indiranagar, Whitefield">
+        </div>
+
+        <div class="form-group">
+            <label for="directoryDateFilter" class="form-label">Date</label>
+            <input type="date" id="directoryDateFilter">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+            <span class="form-label">Category</span>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+                <a href="{% url 'events' %}" class="admin-nav-item {% if active_category == 'all' %}is-active{% endif %}" style="justify-content: space-between;">
+                    <span>All Categories</span>
+                    <span class="badge badge-neutral">{{ category_counts.all }}</span>
+                </a>
+                {% for key, label in categories %}
+                <a href="{% url 'events' %}?category={{ key }}" class="admin-nav-item {% if active_category == key %}is-active{% endif %}" style="justify-content: space-between;">
+                    <span>{{ label }}</span>
+                    <span class="badge badge-neutral">
+                        {% if key == 'ai' %}{{ category_counts.ai }}
+                        {% elif key == 'cloud' %}{{ category_counts.cloud }}
+                        {% elif key == 'data' %}{{ category_counts.data }}
+                        {% elif key == 'web' %}{{ category_counts.web }}
+                        {% else %}{{ category_counts.meetup }}{% endif %}
+                    </span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </aside>
+
+    <!-- Right Directory Grid -->
+    <div>
+        <div class="directory-toolbar">
+            <div style="font-size: 0.875rem; color: var(--text-secondary);">
+                Showing category: <strong style="color: var(--text-primary);">{% if active_category == 'all' %}All Events{% else %}{{ active_category|upper }}{% endif %}</strong>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <label for="directorySort" style="margin: 0; font-size: 0.8125rem; color: var(--text-secondary); font-weight: 600;">Sort:</label>
+                <select id="directorySort" style="width: auto; padding: 6px 12px;">
+                    <option value="earliest">Upcoming (Earliest first)</option>
+                    <option value="latest">Latest date first</option>
+                    <option value="title">Alphabetical (A–Z)</option>
+                </select>
+            </div>
+        </div>
+
+        {% if db_events %}
+            <div class="directory-grid" id="directoryGrid">
+                {% for event in db_events %}
+                    {% include 'djangoapp/partials/_event_card.html' with event=event user_rsvp_ids=user_rsvp_ids %}
+                {% endfor %}
+            </div>
+
+            <div id="noEventsMessage" class="empty-state" style="display: none; margin-top: var(--space-4);">
+                <div class="empty-state-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </div>
+                <h3>No matching events</h3>
+                <p>No events match your current filters. Try clearing your location or keyword filter.</p>
+                <a href="{% url 'events' %}" class="btn btn-secondary">Reset all filters</a>
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </div>
+                <h3>No events in this category</h3>
+                <p>There are currently no scheduled events under this filter.</p>
+                <a href="{% url 'events' %}" class="btn btn-primary">View all events</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

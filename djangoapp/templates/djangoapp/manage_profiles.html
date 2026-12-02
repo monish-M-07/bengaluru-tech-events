@@ -1,0 +1,109 @@
+{% extends 'djangoapp/base.html' %}
+
+{% block title %}Manage User Profile Images — Admin Console{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+    {% include 'djangoapp/partials/_admin_sidebar.html' %}
+
+    <div class="admin-main">
+        <div class="section-header" style="margin-bottom: var(--space-5);">
+            <div>
+                <h1>User Profile Image Manager</h1>
+                <p>Inspect, upload, replace, or remove profile photos across registered platform accounts.</p>
+            </div>
+            <a href="{% url 'profile_settings' %}" class="btn btn-secondary">My Profile &amp; Photo</a>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Accounts</div>
+                <div class="kpi-value">{{ stats.total_profiles }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Custom Avatars Uploaded</div>
+                <div class="kpi-value">{{ stats.with_images }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Total Avatar Storage</div>
+                <div class="kpi-value">{{ stats.total_storage }}</div>
+            </div>
+        </div>
+
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">User Profiles ({{ profiles|length }})</h2>
+                <div style="width: 260px;">
+                    <label for="adminProfileFilter" class="sr-only">Filter user profiles</label>
+                    <input type="text" id="adminProfileFilter" placeholder="Filter by username, email, or role...">
+                </div>
+            </div>
+
+            {% if profiles %}
+            <div class="table-wrap" style="border: none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Avatar</th>
+                            <th>Account</th>
+                            <th>Role</th>
+                            <th>Image Status</th>
+                            <th>Upload / Replace</th>
+                            <th>Remove</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in profiles %}
+                        <tr class="admin-profile-row">
+                            <td>
+                                <span class="avatar-circle" style="width: 38px; height: 38px; font-size: 0.875rem;">
+                                    {% if p.has_profile_image %}
+                                        <img src="{{ p.avatar_url }}" alt="{{ p.user.username }} avatar">
+                                    {% else %}
+                                        {{ p.user.username|slice:":1"|upper }}
+                                    {% endif %}
+                                </span>
+                            </td>
+                            <td>
+                                <div style="font-weight: 600; color: var(--text-primary);">{{ p.user.username }}</div>
+                                <div style="font-size: var(--text-xs); color: var(--text-secondary);">{{ p.user.email|default:"No email" }}</div>
+                            </td>
+                            <td><span class="badge badge-neutral">{{ p.get_role_display }}</span></td>
+                            <td>
+                                {% if p.has_profile_image %}
+                                    <span class="badge badge-success">{{ p.formatted_image_size }}</span>
+                                {% else %}
+                                    <span class="badge badge-neutral">Default</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <form method="POST" action="{% url 'admin_upload_profile_image' p.id %}" enctype="multipart/form-data" style="display: flex; align-items: center; gap: 6px;">
+                                    {% csrf_token %}
+                                    <input type="file" name="profile_image" accept="image/png,image/jpeg,image/webp,image/gif" required style="max-width: 185px; padding: 5px 8px; font-size: var(--text-xs);">
+                                    <button type="submit" class="btn btn-primary btn-sm">Upload</button>
+                                </form>
+                            </td>
+                            <td>
+                                {% if p.has_profile_image %}
+                                <form method="POST"
+                                      action="{% url 'admin_remove_profile_image' p.id %}"
+                                      data-confirm-title="Remove User Photo"
+                                      data-confirm="Remove the profile image for '{{ p.user.username }}'?"
+                                      style="display:inline;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                                </form>
+                                {% else %}
+                                <span style="font-size: var(--text-xs); color: var(--text-tertiary);">&mdash;</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </section>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,62 @@
+{% extends 'djangoapp/base.html' %}
+{% load static %}
+
+{% block title %}Log In — Bengaluru Tech Events{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-split">
+        <div class="auth-aside">
+            <img src="{% static 'djangoapp/img/auth_banner.jpg' %}" alt="Bengaluru technology hub architecture" class="auth-aside-bg">
+            <div class="auth-aside-content">
+                <div class="nav-brand" style="color: #FFFFFF; margin-bottom: var(--space-6);">
+                    <span class="brand-mark" style="background: rgba(255,255,255,0.18);">BT</span>
+                    <span>Bengaluru Tech</span>
+                </div>
+            </div>
+            <div class="auth-aside-content">
+                <h2 style="font-size: 1.75rem; margin-bottom: var(--space-2);">Welcome Back</h2>
+                <p style="margin-bottom: var(--space-5);">
+                    Sign in to explore curated tech conferences, AI workshops, and developer meetups across Bengaluru.
+                </p>
+                <a href="{% url 'signup' %}" class="btn btn-secondary" style="background: transparent; color: #FFFFFF; border-color: rgba(255,255,255,0.45);">
+                    Create an Account
+                </a>
+            </div>
+        </div>
+
+        <div class="auth-form-pane">
+            <h1 style="font-size: 1.65rem; margin-bottom: var(--space-1);">Sign in</h1>
+            <p style="font-size: var(--text-sm); margin-bottom: var(--space-6);">
+                Enter your username and password to continue.
+            </p>
+
+            <form method="POST" action="{% url 'login' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ next|default:'' }}">
+
+                <div class="form-group">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" id="username" name="username" placeholder="Enter your username" required autofocus>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Password</label>
+                    <div class="input-password-wrap">
+                        <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                        <button type="button" class="password-toggle" data-target="password" aria-label="Show password">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block" style="margin-top: var(--space-2);">Log In</button>
+            </form>
+
+            <p style="text-align: center; margin-top: var(--space-5); margin-bottom: 0; font-size: var(--text-sm);">
+                Don't have an account? <a href="{% url 'signup' %}" style="font-weight: 600;">Register here</a>
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}

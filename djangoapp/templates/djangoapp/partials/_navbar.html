@@ -1,0 +1,115 @@
+<header class="site-header">
+    <div class="navbar">
+        <a href="{% if user.is_authenticated %}{% url 'home' %}{% else %}{% url 'login' %}{% endif %}" class="nav-brand">
+            <span class="brand-mark" aria-hidden="true">BT</span>
+            <span>Bengaluru Tech</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
+            {% if user.is_authenticated %}
+                <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Home</a>
+                <a href="{% url 'events' %}" class="nav-link {% if request.resolver_match.url_name == 'events' or request.resolver_match.url_name == 'event_detail' %}is-active{% endif %}">Explore Events</a>
+                <a href="{% url 'search' %}" class="nav-link {% if request.resolver_match.url_name == 'search' %}is-active{% endif %}">Search</a>
+                <a href="{% url 'profile_settings' %}" class="nav-link {% if request.resolver_match.url_name == 'profile_settings' %}is-active{% endif %}">Profile &amp; Photo</a>
+                {% if can_manage_events %}
+                    <a href="{% url 'event_crud' %}" class="nav-link {% if request.resolver_match.url_name == 'event_crud' or request.resolver_match.url_name == 'update_event' or request.resolver_match.url_name == 'file_list' or request.resolver_match.url_name == 'session_dashboard' or request.resolver_match.url_name == 'manage_profiles' or request.resolver_match.url_name == 'scraping_dashboard' %}is-active{% endif %}">Admin Console</a>
+                {% endif %}
+            {% else %}
+                <a href="{% url 'login' %}" class="nav-link {% if request.resolver_match.url_name == 'login' %}is-active{% endif %}">Log in</a>
+                <a href="{% url 'signup' %}" class="nav-link {% if request.resolver_match.url_name == 'signup' %}is-active{% endif %}">Register</a>
+            {% endif %}
+        </nav>
+
+        <div class="nav-actions">
+            {% if user.is_authenticated %}
+                <div class="dropdown" id="accountDropdown">
+                    <button type="button" class="dropdown-trigger" aria-expanded="false" aria-haspopup="true" id="accountDropdownTrigger">
+                        <span class="avatar-circle">
+                            {% if user_avatar_url %}
+                                <img src="{{ user_avatar_url }}" alt="{{ user.username }} avatar">
+                            {% else %}
+                                {{ user.username|slice:":1"|upper }}
+                            {% endif %}
+                        </span>
+                        <span>{{ user.username }}</span>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <div class="dropdown-menu" role="menu">
+                        <div class="dropdown-header">
+                            <div style="font-weight: 700; font-size: 0.875rem;">{{ user.username }}</div>
+                            {% if is_admin %}
+                                <span class="badge badge-accent" style="margin-top: 4px;">{{ user_role_display }}</span>
+                            {% else %}
+                                <div style="font-size: 0.75rem; color: var(--text-secondary);">Member Account</div>
+                            {% endif %}
+                        </div>
+
+                        <a href="{% url 'profile_settings' %}" class="dropdown-item" role="menuitem">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                            Profile &amp; Photo
+                        </a>
+                        <a href="{% url 'events' %}" class="dropdown-item" role="menuitem">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                            Explore Events
+                        </a>
+                        {% if can_manage_events %}
+                        <a href="{% url 'event_crud' %}" class="dropdown-item" role="menuitem">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            Event Manager
+                        </a>
+                        {% endif %}
+                        {% if is_admin %}
+                        <a href="{% url 'manage_profiles' %}" class="dropdown-item" role="menuitem">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                            User Profiles
+                        </a>
+                        <a href="{% url 'file_list' %}" class="dropdown-item" role="menuitem">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            Media Library
+                        </a>
+                        <a href="{% url 'session_dashboard' %}" class="dropdown-item" role="menuitem">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                            Session Info
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'logout' %}" class="dropdown-item dropdown-item--danger" role="menuitem">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                            Logout
+                        </a>
+                    </div>
+                </div>
+            {% else %}
+                <a href="{% url 'login' %}" class="btn btn-ghost btn-sm">Log in</a>
+                <a href="{% url 'signup' %}" class="btn btn-primary btn-sm">Create Account</a>
+            {% endif %}
+
+            <button type="button" class="nav-toggle" id="mobileNavToggle" aria-expanded="false" aria-controls="mobileMenu" aria-label="Toggle navigation menu">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="mobile-menu" id="mobileMenu">
+        <div class="mobile-menu-links">
+            {% if user.is_authenticated %}
+                <a href="{% url 'home' %}" class="nav-link {% if request.resolver_match.url_name == 'home' %}is-active{% endif %}">Home</a>
+                <a href="{% url 'events' %}" class="nav-link {% if request.resolver_match.url_name == 'events' %}is-active{% endif %}">Explore Events</a>
+                <a href="{% url 'search' %}" class="nav-link {% if request.resolver_match.url_name == 'search' %}is-active{% endif %}">Search</a>
+                <a href="{% url 'profile_settings' %}" class="nav-link {% if request.resolver_match.url_name == 'profile_settings' %}is-active{% endif %}">Profile &amp; Photo</a>
+                {% if can_manage_events %}
+                    <a href="{% url 'event_crud' %}" class="nav-link">Manage Events</a>
+                {% endif %}
+                {% if is_admin %}
+                    <a href="{% url 'manage_profiles' %}" class="nav-link">User Profiles</a>
+                    <a href="{% url 'file_list' %}" class="nav-link">Media Library</a>
+                    <a href="{% url 'session_dashboard' %}" class="nav-link">Session Info</a>
+                {% endif %}
+                <a href="{% url 'logout' %}" class="nav-link" style="color: var(--status-error);">Logout ({{ user.username }})</a>
+            {% else %}
+                <a href="{% url 'login' %}" class="nav-link">Log in</a>
+                <a href="{% url 'signup' %}" class="nav-link">Register</a>
+            {% endif %}
+        </div>
+    </div>
+</header>

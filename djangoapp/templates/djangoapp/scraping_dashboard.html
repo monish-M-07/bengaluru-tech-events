@@ -1,0 +1,254 @@
+{% extends 'djangoapp/base.html' %}
+
+{% block title %}Automated Scraping Engine — Admin Console{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+    {% include 'djangoapp/partials/_admin_sidebar.html' %}
+
+    <div class="admin-main">
+        <div class="section-header" style="margin-bottom: var(--space-5);">
+            <div>
+                <h1>Automated Event Scraping Engine</h1>
+                <p>Manage external event connectors, run history, moderation queue, failures, and AI fallback telemetry.</p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: var(--space-2);">
+                <form method="POST" action="{% url 'expire_past_events' %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary">Expire Past Events</button>
+                </form>
+                <form method="POST" action="{% url 'trigger_all_scrapes' %}" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">Run All Active Sources</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Telemetry KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Active Sources</div>
+                <div class="kpi-value">{{ stats.active_sources }} / {{ stats.total_sources }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Scraped Events</div>
+                <div class="kpi-value">{{ stats.scraped_events }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Pending Reviews</div>
+                <div class="kpi-value">{{ stats.pending_reviews }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Open Failures</div>
+                <div class="kpi-value">{{ stats.open_failures }}</div>
+            </div>
+        </div>
+
+        <!-- Configured Sources -->
+        <section class="card" style="margin-bottom: var(--space-6);">
+            <div class="card-header">
+                <h2 class="card-title">Configured Event Sources ({{ sources.count }})</h2>
+                <a href="/admin/djangoapp/scrapingsource/" class="btn btn-ghost btn-sm">Django Admin &rarr;</a>
+            </div>
+
+            {% if sources %}
+            <div class="table-wrap" style="border: none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th>Connector</th>
+                            <th>Status</th>
+                            <th>Trust</th>
+                            <th>Last Run</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for src in sources %}
+                        <tr>
+                            <td>
+                                <div style="font-weight: 600;">{{ src.name }}</div>
+                                <div style="font-size: var(--text-xs); color: var(--text-secondary);">{{ src.slug }}</div>
+                            </td>
+                            <td><span class="badge badge-neutral">{{ src.get_connector_type_display }}</span></td>
+                            <td>
+                                {% if src.is_active %}
+                                    <span class="badge badge-success">{{ src.get_health_status_display }}</span>
+                                {% else %}
+                                    <span class="badge badge-neutral">Paused</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ src.trust_score }}</td>
+                            <td style="font-size: var(--text-xs);">
+                                {% if src.last_run_at %}{{ src.last_run_at|date:"M d, H:i" }}{% else %}Never{% endif %}
+                            </td>
+                            <td>
+                                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                                    <form method="POST" action="{% url 'trigger_source_scrape' src.id %}" style="display:inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-primary btn-sm">Run Now</button>
+                                    </form>
+                                    <form method="POST" action="{% url 'trigger_source_scrape' src.id %}" style="display:inline;">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="dry_run" value="1">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Dry Run</button>
+                                    </form>
+                                    <form method="POST" action="{% url 'toggle_scraping_source' src.id %}" style="display:inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-ghost btn-sm">
+                                            {% if src.is_active %}Disable{% else %}Enable{% endif %}
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No scraping sources configured</h3>
+                <p>Run <code>python manage.py seed_sources</code> or add a source in Django Admin.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Moderation & Duplicate Review Queue -->
+        {% if pending_reviews %}
+        <section class="card" style="margin-bottom: var(--space-6);">
+            <div class="card-header">
+                <h2 class="card-title">Moderation &amp; Duplicate Review Queue ({{ pending_reviews.count }})</h2>
+            </div>
+            <div class="table-wrap" style="border: none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Event</th>
+                            <th>Candidate Duplicate</th>
+                            <th>Score</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rev in pending_reviews %}
+                        <tr>
+                            <td><span class="badge badge-warning">{{ rev.get_review_type_display }}</span></td>
+                            <td>{% if rev.event %}<a href="{% url 'event_detail' rev.event.id %}">{{ rev.event.event_name }}</a>{% else %}-{% endif %}</td>
+                            <td>{% if rev.candidate_duplicate_of %}{{ rev.candidate_duplicate_of.event_name }}{% else %}-{% endif %}</td>
+                            <td>{% if rev.similarity_score %}{{ rev.similarity_score }}{% else %}-{% endif %}</td>
+                            <td>
+                                <div style="display: flex; gap: 6px;">
+                                    <form method="POST" action="{% url 'resolve_event_review' rev.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="approve">
+                                        <button type="submit" class="btn btn-primary btn-sm">Approve</button>
+                                    </form>
+                                    {% if rev.candidate_duplicate_of %}
+                                    <form method="POST" action="{% url 'resolve_event_review' rev.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="merge">
+                                        <button type="submit" class="btn btn-secondary btn-sm">Merge</button>
+                                    </form>
+                                    {% endif %}
+                                    <form method="POST" action="{% url 'resolve_event_review' rev.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="reject">
+                                        <button type="submit" class="btn btn-danger btn-sm">Reject</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Recent Runs -->
+        <section class="card" style="margin-bottom: var(--space-6);">
+            <div class="card-header">
+                <h2 class="card-title">Recent Scraping Runs</h2>
+            </div>
+            {% if recent_runs %}
+            <div class="table-wrap" style="border: none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Run</th>
+                            <th>Source</th>
+                            <th>Status</th>
+                            <th>Discovered</th>
+                            <th>Created</th>
+                            <th>Updated</th>
+                            <th>Failures</th>
+                            <th>Duration</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for run in recent_runs %}
+                        <tr>
+                            <td>#{{ run.id }}{% if run.dry_run %} (Dry){% endif %}</td>
+                            <td>{{ run.source.name|default:"All" }}</td>
+                            <td><span class="badge badge-neutral">{{ run.get_status_display }}</span></td>
+                            <td>{{ run.urls_discovered }}</td>
+                            <td>{{ run.events_created }}</td>
+                            <td>{{ run.events_updated }}</td>
+                            <td>{{ run.failures_count }}</td>
+                            <td>{% if run.duration_seconds %}{{ run.duration_seconds }}s{% else %}-{% endif %}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <h3>No scraping runs recorded yet</h3>
+                <p>Click "Run Now" above or execute <code>python manage.py scrape_events --all</code>.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- Extraction Failures -->
+        {% if open_failures %}
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">Open Extraction Failures ({{ open_failures.count }})</h2>
+            </div>
+            <div class="table-wrap" style="border: none;">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Source</th>
+                            <th>Stage</th>
+                            <th>Error</th>
+                            <th>URL</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fail in open_failures %}
+                        <tr>
+                            <td>{{ fail.source.name }}</td>
+                            <td><span class="badge badge-warning">{{ fail.stage }}</span></td>
+                            <td style="font-size: var(--text-xs);">{{ fail.error_type }}: {{ fail.error_message|truncatechars:100 }}</td>
+                            <td style="font-size: var(--text-xs);">{{ fail.url|truncatechars:50 }}</td>
+                            <td>
+                                <form method="POST" action="{% url 'resolve_extraction_failure' fail.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-secondary btn-sm">Resolve</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

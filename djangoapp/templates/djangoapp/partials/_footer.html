@@ -1,0 +1,42 @@
+<footer class="site-footer">
+    <div class="footer-grid">
+        <div>
+            <a href="{% if user.is_authenticated %}{% url 'home' %}{% else %}{% url 'login' %}{% endif %}" class="nav-brand" style="margin-bottom: 10px;">
+                <span class="brand-mark" aria-hidden="true">BT</span>
+                <span>Bengaluru Tech</span>
+            </a>
+            <p style="font-size: 0.875rem; max-width: 340px; margin-bottom: 0;">
+                A curated technology events discovery platform connecting developers, researchers, and builders across Bengaluru.
+            </p>
+        </div>
+
+        <div>
+            <div class="footer-title">Navigation</div>
+            <ul class="footer-list">
+                {% if user.is_authenticated %}
+                    <li><a href="{% url 'home' %}">Home</a></li>
+                    <li><a href="{% url 'events' %}">Explore Events</a></li>
+                    <li><a href="{% url 'search' %}">Search Directory</a></li>
+                {% else %}
+                    <li><a href="{% url 'login' %}">Log in</a></li>
+                    <li><a href="{% url 'signup' %}">Create Account</a></li>
+                {% endif %}
+            </ul>
+        </div>
+
+        <div>
+            <div class="footer-title">Discover Tracks</div>
+            <ul class="footer-list">
+                <li><a href="{% url 'events' %}?category=ai">Artificial Intelligence</a></li>
+                <li><a href="{% url 'events' %}?category=cloud">Cloud &amp; DevOps</a></li>
+                <li><a href="{% url 'events' %}?category=data">Data Science</a></li>
+                <li><a href="{% url 'events' %}?category=web">Web &amp; Python</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="footer-bottom">
+        <span>&copy; 2026 Bengaluru Tech Events. All rights reserved.</span>
+        <span>Bengaluru, Karnataka, India</span>
+    </div>
+</footer>

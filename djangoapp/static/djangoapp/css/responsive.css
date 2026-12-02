@@ -1,0 +1,71 @@
+/* ==========================================
+   RESPONSIVE BREAKPOINTS (1440px down to 360px)
+   ========================================== */
+
+@media (max-width: 1024px) {
+    .events-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-shell {
+        grid-template-columns: 215px minmax(0, 1fr);
+    }
+
+    .directory-layout {
+        grid-template-columns: 240px minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 860px) {
+    .nav-links,
+    .nav-actions .dropdown {
+        display: none;
+    }
+
+    .nav-toggle {
+        display: inline-flex;
+    }
+
+    .hero-editorial,
+    .directory-layout,
+    .detail-layout,
+    .auth-split,
+    .admin-shell,
+    .footer-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .filter-sidebar,
+    .admin-sidebar,
+    .rsvp-sticky-card {
+        position: static;
+    }
+
+    .auth-aside {
+        min-height: 210px;
+        padding: var(--space-6);
+    }
+}
+
+@media (max-width: 640px) {
+    .container,
+    .navbar,
+    .footer-grid,
+    .footer-bottom {
+        padding-left: var(--space-4);
+        padding-right: var(--space-4);
+    }
+
+    .events-grid,
+    .directory-grid,
+    .form-grid-2,
+    .hero-search-form {
+        grid-template-columns: 1fr;
+    }
+
+    .hero-editorial,
+    .card,
+    .auth-form-pane {
+        padding: var(--space-5);
+    }
+}

@@ -1,0 +1,97 @@
+{% extends 'djangoapp/base.html' %}
+
+{% block title %}Profile &amp; Photo — Bengaluru Tech Events{% endblock %}
+
+{% block content %}
+<div class="section-header" style="margin-bottom: var(--space-6);">
+    <div>
+        <h1>Profile &amp; Avatar Settings</h1>
+        <p>Upload, preview, replace, or remove your profile image and short account bio.</p>
+    </div>
+    {% if is_admin %}
+        <a href="{% url 'manage_profiles' %}" class="btn btn-secondary">Manage All User Images &rarr;</a>
+    {% endif %}
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-6); align-items: start;">
+    <!-- Current Avatar Card -->
+    <section class="card">
+        <div class="card-header">
+            <h2 class="card-title">Current Profile Photo</h2>
+            <span class="badge badge-accent">{{ profile.get_role_display }}</span>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: var(--space-5); margin-bottom: var(--space-5);">
+            <div class="profile-avatar-lg" id="profileAvatarPreview">
+                {% if profile.has_profile_image %}
+                    <img src="{{ profile.avatar_url }}" alt="{{ user.username }} profile image">
+                {% else %}
+                    {{ user.username|slice:":1"|upper }}
+                {% endif %}
+            </div>
+            <div>
+                <div style="font-size: 1.125rem; font-weight: 700; color: var(--text-primary);">{{ user.username }}</div>
+                <div style="font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: 6px;">
+                    {{ user.email|default:"No email provided" }}
+                </div>
+                {% if profile.has_profile_image %}
+                    <span class="badge badge-success">Image active ({{ profile.formatted_image_size }})</span>
+                {% else %}
+                    <span class="badge badge-neutral">Using default initial badge</span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if profile.bio %}
+        <div style="background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: var(--space-3); margin-bottom: var(--space-4); font-size: var(--text-sm); color: var(--text-secondary);">
+            {{ profile.bio }}
+        </div>
+        {% endif %}
+
+        {% if profile.has_profile_image %}
+        <form method="POST"
+              action="{% url 'remove_profile_image' %}"
+              data-confirm-title="Remove Profile Image"
+              data-confirm="Remove your uploaded profile image and revert to the default avatar?">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-sm">Remove Current Photo</button>
+        </form>
+        {% endif %}
+    </section>
+
+    <!-- Upload / Replace Image Form -->
+    <section class="card">
+        <div class="card-header">
+            <h2 class="card-title">{% if profile.has_profile_image %}Replace Profile Image{% else %}Upload Profile Image{% endif %}</h2>
+            <span class="badge badge-neutral">JPG, PNG, WEBP, GIF &middot; Max 5 MB</span>
+        </div>
+
+        <form method="POST" action="{% url 'profile_settings' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+            <div class="alert alert-error">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="{{ form.profile_image.id_for_label }}" class="form-label">Select Image File</label>
+                {{ form.profile_image }}
+                {% if form.profile_image.errors %}
+                    <div class="form-errors">{{ form.profile_image.errors }}</div>
+                {% endif %}
+                <div class="form-help">Uploading a new image automatically removes the previous photo from server storage.</div>
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.bio.id_for_label }}" class="form-label">Short Bio (Optional)</label>
+                {{ form.bio }}
+                {% if form.bio.errors %}
+                    <div class="form-errors">{{ form.bio.errors }}</div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+        </form>
+    </section>
+</div>
+{% endblock %}

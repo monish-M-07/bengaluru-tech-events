@@ -1,0 +1,181 @@
+{% extends 'djangoapp/base.html' %}
+
+{% block title %}Session Information — Admin Console{% endblock %}
+
+{% block content %}
+<div class="admin-shell">
+    {% include 'djangoapp/partials/_admin_sidebar.html' %}
+
+    <div class="admin-main">
+        <div class="section-header" style="margin-bottom: var(--space-5);">
+            <div>
+                <h1>Session &amp; Cookie Information</h1>
+                <p>Technical telemetry for active server sessions and non-sensitive client preferences.</p>
+            </div>
+            <span class="badge badge-success">Session Active</span>
+        </div>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Session Page Views</div>
+                <div class="kpi-value">{{ session_visit_count }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Active Theme</div>
+                <div class="kpi-value" style="font-size: 1.35rem; padding-top: 6px;">{{ active_theme|title }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Preferred Category</div>
+                <div class="kpi-value" style="font-size: 1.35rem; padding-top: 6px;">{{ preferred_category|upper }}</div>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--space-5); margin-bottom: var(--space-6);">
+            <!-- Server Session Telemetry -->
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Server Session Telemetry</h2>
+                    <span class="badge badge-neutral">DB Store</span>
+                </div>
+
+                <div class="table-wrap" style="border: none;">
+                    <table class="data-table" style="min-width: 0;">
+                        <tbody>
+                            <tr>
+                                <td style="font-weight: 600; color: var(--text-secondary);">Session State</td>
+                                <td>{% if session_key %}<span class="badge badge-success">Initialized</span>{% else %}<span class="badge badge-neutral">Pending</span>{% endif %}</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 600; color: var(--text-secondary);">Session Expiry</td>
+                                <td class="mono">{{ session_expiry }}</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 600; color: var(--text-secondary);">Login Time</td>
+                                <td class="mono">{{ session_login_time|default:"Recorded at login" }}</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 600; color: var(--text-secondary);">Last Activity</td>
+                                <td class="mono">{{ session_last_activity|default:"Now" }}</td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 600; color: var(--text-secondary);">Recent Searches</td>
+                                <td>
+                                    {% if search_history %}
+                                        <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                            {% for query in search_history %}
+                                                <span class="badge badge-accent">{{ query }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        <span style="color: var(--text-secondary);">None recorded</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5);">
+                    <form method="POST" action="{% url 'reset_visit_counter' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary btn-sm">Reset Visit Counter</button>
+                    </form>
+                    <form method="POST"
+                          action="{% url 'clear_session_data' %}"
+                          data-confirm-title="Flush Session"
+                          data-confirm="Reset all session telemetry and rotate session state?">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm">Flush Session</button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Client Cookies Telemetry -->
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Browser Cookies</h2>
+                    <span class="badge badge-neutral">HTTP Headers</span>
+                </div>
+
+                <div class="table-wrap" style="border: none; margin-bottom: var(--space-4);">
+                    <table class="data-table" style="min-width: 0;">
+                        <tbody>
+                            <tr>
+                                <td style="font-weight: 600; color: var(--text-secondary);">Theme Preference</td>
+                                <td><span class="badge badge-accent">{{ active_theme|title }}</span></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 600; color: var(--text-secondary);">Preferred Category</td>
+                                <td><span class="badge badge-neutral">{{ preferred_category|upper }}</span></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight: 600; color: var(--text-secondary);">Last Page</td>
+                                <td class="mono">{{ last_page|default:"/" }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="font-size: var(--text-xs); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); margin-bottom: var(--space-2);">
+                    Active Cookie Keys (Sensitive Tokens Masked)
+                </div>
+                <div class="cookie-dump">
+                    {% for key, val in raw_cookies.items %}
+                        <div>
+                            <strong>{{ key }}:</strong>
+                            {% if key == 'sessionid' or key == 'csrftoken' %}
+                                [Protected]
+                            {% else %}
+                                {{ val|truncatechars:40 }}
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <div>No cookies received.</div>
+                    {% endfor %}
+                </div>
+
+                <div style="margin-top: var(--space-5);">
+                    <form method="POST"
+                          action="{% url 'clear_cookies' %}"
+                          data-confirm-title="Clear Custom Cookies"
+                          data-confirm="Delete stored theme and category preference cookies?">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger btn-sm">Clear Custom Cookies</button>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <!-- Update Preferences Form -->
+        <section class="card">
+            <div class="card-header">
+                <h2 class="card-title">Update Preference Cookies</h2>
+            </div>
+
+            <form method="POST" action="{% url 'update_preferences' %}">
+                {% csrf_token %}
+                <div class="form-grid-2" style="margin-bottom: var(--space-4);">
+                    <div>
+                        <label for="theme" class="form-label">Interface Theme</label>
+                        <select id="theme" name="theme">
+                            <option value="light" {% if active_theme == 'light' %}selected{% endif %}>Editorial Light (Default)</option>
+                            <option value="dark" {% if active_theme == 'dark' %}selected{% endif %}>Botanical Dark</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="preferred_category" class="form-label">Preferred Category</label>
+                        <select id="preferred_category" name="preferred_category">
+                            <option value="all" {% if preferred_category == 'all' %}selected{% endif %}>All Categories</option>
+                            <option value="ai" {% if preferred_category == 'ai' %}selected{% endif %}>Artificial Intelligence</option>
+                            <option value="cloud" {% if preferred_category == 'cloud' %}selected{% endif %}>Cloud &amp; DevOps</option>
+                            <option value="web" {% if preferred_category == 'web' %}selected{% endif %}>Web &amp; Python</option>
+                            <option value="data-science" {% if preferred_category == 'data-science' %}selected{% endif %}>Data Science &amp; ML</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Preferences</button>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock %}
