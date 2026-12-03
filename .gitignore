@@ -37,3 +37,6 @@ desktop.ini
 
 # Vercel local configuration
 .vercel/
+# Private database export
+local_data.json
+requirements-freeze.txt

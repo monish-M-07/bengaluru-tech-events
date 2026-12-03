@@ -332,7 +332,11 @@ def delete_profile_image_on_profile_delete(sender, instance, **kwargs):
 
 
 @receiver(post_save, sender=User)
-def create_or_update_user_profile(sender, instance, created, **kwargs):
+def create_or_update_user_profile(sender, instance, created, raw=False, **kwargs):
+    # Skip automatic profile creation during fixture loading.
+    if raw:
+        return
+
     if created:
         role = UserProfile.ROLE_ADMIN if instance.is_superuser else UserProfile.ROLE_ATTENDEE
         UserProfile.objects.create(user=instance, role=role)
